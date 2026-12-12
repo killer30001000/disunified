@@ -1,12 +1,12 @@
 # Marvelous UniFi Bridge — architecture
 
-**PRIVATE · HomeLab · M1 discovery · 2026-12-12 UTC**
+**PRIVATE · HomeLab · M2.1 review · 2026-12-12 UTC**
 
 The first useful deliverable is an independently testable, read-only Go collector for the TL-SG108E(UN) V6.0. **Keep the UniFi service path closed until M4.** The current catalogue has no exact hardware match, and the current payload and state defaults violate parts of the monitoring brief. See [compatibility and evidence](COMPATIBILITY.md), [security](SECURITY.md) and [milestones](ROADMAP.md).
 
 ## Scope and evidence
 
-The [fork](https://github.com/killer30001000/disunified), the local work branch and [upstream main](https://github.com/TechBlueprints/disunified/commit/041a5e4c04d46dd619b54e3f6c9d1d9955f0620f) all resolved to `041a5e4c04d46dd619b54e3f6c9d1d9955f0620f` (commit date 2026-12-05). Both remote HEADs pointed to main. The module remains `github.com/TechBlueprints/disunified`, Go 1.26.0, with `github.com/jamesbraid/unifi-emu` v0.5.5.
+At M1 discovery the [fork](https://github.com/killer30001000/disunified), the local work branch and [upstream main](https://github.com/TechBlueprints/disunified/commit/041a5e4c04d46dd619b54e3f6c9d1d9955f0620f) all resolved to `041a5e4c04d46dd619b54e3f6c9d1d9955f0620f` (commit date 2026-12-05). Both remote HEADs pointed to main. The module remains `github.com/TechBlueprints/disunified`, Go 1.26.0, with `github.com/jamesbraid/unifi-emu` v0.5.5.
 
 Reviewed [project notes](../../CLAUDE.md), [contribution rules](../../CONTRIBUTING.md), [device checklist](../adding-a-device.md), [driver rules](../../internal/drivers/CLAUDE.md), [models](../unifi-models.md) and [feature map](../feature-map.md). No AGENTS.md was present. Source at this revision takes precedence over older examples. Findings below describe that revision. The design and release gates are proposals. The switch, gateway, TrueNAS host and app have not been tested.
 
@@ -29,7 +29,18 @@ Reviewed [project notes](../../CLAUDE.md), [contribution rules](../../CONTRIBUTI
 - [podman](../../internal/drivers/podman) is a caution. Its port path is read-only, yet `ApplyAddress` and `ApplyDevice` exist. [stub](../../internal/drivers/stub) has no writers and is useful for isolated controller experiments. [apc-backups](../../internal/drivers/apc-backups/nmc.go) demonstrates testing an authenticated web UI, with a different login protocol.
 - [breakout](../../internal/drivers/breakout) delegates to a parent. The TP-Link has eight fixed copper ports and needs no children, lanes, shell, local commands, packet capture or extra daemon.
 
-## Proposed M2 boundary
+## M2.1 implementation boundary
+
+The [native Go package](../../internal/drivers/tplink-easy-smart) is isolated from the command. Its only project dependency is `devicemodel`. The branch starts at fork main `81d1bfe`, the M1 merge. The implementation uses the [M1 inventory](COMPATIBILITY.md) for field names, request candidates and reference speed codes. The mock protocol is an original test design. No code, tests, fixtures or example values from tplink-tool were used. The existing MIT and NOTICE files are unchanged.
+
+- `driver.go` implements `Driver` directly for the test harness. Only a numeric loopback URL with explicit port and nonempty synthetic user and password is accepted. SSH and every option are rejected. There is no registration or blank import.
+- `client.go` and `session.go` enforce the [transport policy](SECURITY.md). `collector.go` serializes the whole sample and pins a normalized unicast MAC even across interrupted startup. Each success returns a fresh snapshot. Failure returns no snapshot.
+- `parser.go` matches a closed subset of literal assignments. The synthetic marker, hardware spelling, firmware sentinel, field order, boolean state, literal down marker and strict lengths are test conventions. Only the exact synthetic identity is supported. The manufacturer follows the target model. Hardware revision stays in Model. The eight 1G copper media entries reflect the target specification. Negotiated rates are separate from configuration. No speed capability list, address, health or topology is inferred.
+- The standalone statistics parser preserves nullable slots with no semantic assignment. A Go snapshot has no absence flag for its scalar counters. Its unpopulated fields are unavailable. No one-shot JSON, log or inform publishes them. The generic serializer and model selector remain unchanged.
+
+**Registration deferred to M2.3.** Generic YAML checks transport and credentials before driver lookup. It cannot grant collection-only privileges. Both command paths can reach the same driver, inject options and select a misleading profile. No control flag closes all adoption, REST, provisioning or reconciliation paths. Require the restrictions in step 5 below and availability-aware output before registering. The service remains closed until separate M4 approval. The existing command can also emulate a manually specified identity without opening any driver if no transport is supplied. Do not rely on a driver name alone to disable that independent mode.
+
+## Proposed full M2 boundary after validation
 
 `tplink-easy-smart` follows the lower-case vendor/family convention of `arista-eos` and `apc-backups`. It is unused in the registry. Use directory `internal/drivers/tplink-easy-smart`, Go package `tplinkeasysmart`, driver name `tplink-easy-smart`. The family name confers no support for other models.
 

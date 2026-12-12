@@ -1,8 +1,8 @@
 # Marvelous UniFi Bridge — roadmap and verification
 
-**PRIVATE · HomeLab · M1 review copy · 2026-12-12 UTC**
+**PRIVATE · HomeLab · M2.1 review copy · 2026-12-12 UTC**
 
-M0 is complete per the project brief. M1 delivers planning only. **Stop for explicit acceptance before M2.** All later steps are proposals. No live access, adoption, deployment, configuration change or publication is authorized by this roadmap.
+M0 and M1 were accepted. Fork main `81d1bfe` merged M1 in PR #1. **M2.1 is ready for owner review. Stop before M2.2.** All later steps are proposals. No live access, adoption, deployment, configuration change or publication is authorized by this roadmap.
 
 ## M1 baseline
 
@@ -26,15 +26,32 @@ These are upstream baseline results. No new driver, device fixture, race run, AR
 | Milestone | Outcome required to close |
 |---|---|
 | M0 — Project planning | Completed per brief. |
-| M1 — Architecture & discovery | Four English plans, source and license record, baseline with limitations, design and unresolved decisions. Await owner acceptance. |
-| M2 — Read-only TP-Link driver | After acceptance, complete the offline sequence below. Real scrubbed evidence, reliable identity, eight accurate ports, verified available counters, no writer interfaces or forbidden calls. Collection only. |
+| M1 — Architecture & discovery | Four English plans, source and license record, baseline with limitations, design and unresolved decisions. Accepted. |
+| M2 — Read-only TP-Link driver | In progress. Real scrubbed evidence, reliable identity, eight accurate ports, verified available counters, no writer interfaces or forbidden calls. Collection only. |
+| M2.1 — Read-only driver foundation | Implemented with original synthetic fixtures and loopback tests. Registration withheld. Awaiting acceptance. |
+| M2.2 — Hardware validation | Pending separate approval. Follow [the local procedure](HARDWARE-VALIDATION.md) and document evidence gaps. |
+| M2.3 — Complete collector | Pending firmware evidence, safe output for unavailable data and a tested collection-only gate before registration. |
 | M3 — Docker integration | Reproducible pinned fork image and isolated TrueNAS Compose design. Exercise one-shot collection against mocks, nonroot permissions, cancellation, secret handling and recreation without network privileges. No controller traffic. |
 | M4 — UniFi adoption & monitoring | Separate authorization after resolving the profile, payload, key custody and controller-side risks. Pass offline replay first. Then, only in an authorized isolated lab, verify pending, adoption, accurate app display, stale/offline transition, recovery and restart with the same identity. No physical writes. |
 | M5 — Network topology & VLAN discovery | For each supported read source, add authorized captures and tests for mode, port mapping, tagging and PVID. Prove topology independently. Report unknown when no evidence exists. No VLAN changes. |
 | M6 — Optional active management | Separate go/no-go decision, risk model and isolated test hardware. Require a distinct opt-in implementation, bounded scope, diff and idempotence tests, recovery plan and independent review. Preserve the read-only device type. May be skipped. |
 | M7 — Open source release & upstream contribution | Owner approval, provenance and license review, complete scrubbing, CI and reproducible evidence. Follow [CONTRIBUTING](../../CONTRIBUTING.md) with an approved issue first, focused branch and PR, updated support matrix, feature map and driver guide. No private plans or site data in a public contribution. No direct merge to main. |
 
-## M2 implementation order after acceptance
+## M2.1 verification record
+
+Tested locally on Linux amd64 on branch `marvelous/m2.1-driver-foundation` based on `81d1bfe`. Upstream requires real captures for contributions. This private milestone explicitly uses original synthetic data in the package's `testdata/synthetic` directory. It makes no firmware compatibility claim. No new dependency or change to the command, generic model, emulation layer, existing drivers, go.mod or go.sum.
+
+| Check | Observed result |
+|---|---|
+| Toolchain | System `go version` failed with `Go: Unknown option: version`. Used official Go 1.26.12 outside the checkout after checking the archive against the published SHA-256. `go version go1.26.12 linux/amd64` meets go.mod's 1.26.0 requirement. |
+| Build and regression | `go mod download`, `go mod verify`, `go vet ./...` and `go build ./...` passed. `go test ./...` passed on the base (24 packages OK) and with the driver (25 OK, including 24 cached results). `internal/powerevent` has no tests. Removed generated SONiC bytecode. |
+| Driver | Initial parser test compilation failed on the intentionally missing implementation. Passed after implementation. Final `go test -race -shuffle=on -count=5 -coverprofile=coverage.out ./internal/drivers/tplink-easy-smart` passed using a temporary profile outside the checkout. 18 top-level tests, 98.4% statement coverage. The parser, policy predicate and session functions reached 100% in this run. |
+| Security | Repository scanner (whole tree and staged), `scripts/check-site-info_test.sh`, `python3 scripts/sanitize-controller_test.py` and `python3 scripts/sanitize-sonic_test.py` passed. Python runs existing CI checks only. Clean gofmt and whitespace checks. |
+| Command | Built the CLI outside the tree. `-list-drivers` listed the nine existing drivers. Flag and YAML `-collect-once` with a loopback URL and synthetic configuration both returned exit 1, unknown driver, as required. YAML without credentials or an auth exception failed generic validation first. No successful CLI collection or service run for this driver. |
+| Presentation | `-list-models` listed ten eight-port candidates. The [temporary stub probe](COMPATIBILITY.md) initially failed on a missing pending table. The corrected pending and locally simulated managed cases passed. No payload was sent. |
+| Limits | No target access, real capture, TP-Link controller replay, adoption, deployment, Docker, TrueNAS or app validation. Existing contract and replay tests cover upstream drivers. The M2.1 negative tests enforce isolation before these paths. |
+
+## M2.2 and M2.3 implementation order after acceptance
 
 1. **Obtain evidence before coding.** Establish the exact model string, region, installed firmware and available authentication options. Use already authorized, sanitized read captures or obtain separate permission for collection in a lab. No existing TP-Link fixtures were found. Do not manufacture responses from SDK tests. If evidence is missing, leave the affected support claim open.
 2. **Prepare the fixture set.** Plan a vendor scrubber under `scripts/` and versioned captures under `docs/fixtures/tplink-easy-smart-<version>/`. Accept only sanitized page data and non-sensitive session metadata. Cover authenticated, expired and denied responses, settings and statistics. Pair link state and counter samples with independently verified UI observations. Record gaps without triggering failures or changing ports on real equipment.

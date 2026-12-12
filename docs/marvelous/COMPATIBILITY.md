@@ -1,6 +1,6 @@
 # Hardware, protocol and UniFi compatibility
 
-**PRIVATE · HomeLab · M1 discovery · 2026-12-12 UTC**
+**PRIVATE · HomeLab · M2.1 review · 2026-12-12 UTC**
 
 **Evidence levels.** “Source” means code or packaging inspected at the versions below. “Reference” describes behaviour reported by tplink-tool. “Target” is the requested hardware. No target firmware, controller database, packet, device page or app screen was observed in M1. Recommendations require confirmation through [the test plan](ROADMAP.md).
 
@@ -75,6 +75,25 @@ Treat each mode separately. Confirm active mode, mask ordering, overlapping memb
 | `UDC48X6` (Leaf) | Upstream fallback has 54 ports. | Reject phantom ports even though it can display vendor firmware. |
 
 **Recommendation.** Check the target Network version and authorized profile evidence again before M4. Prefer a supported eight-GE, non-PoE profile that both registries recognize. Never rely on automatic selection or invent a model code. If none exists, keep collection-only mode unless a verified presentation meets every acceptance criterion below. A cosmetic icon change by itself is insufficient.
+
+### M2.1 offline model experiment
+
+A temporary Go test overlay used [stub](../../internal/drivers/stub/stub.go) with a synthetic YAML panel of eight indexed, enabled `1G-T` ports, no links, no speed capabilities and no uplink. It called `SuggestFor`, `DescriptorFor` with UDAPI version `1.0.0`, `FWCapsFor` with empty capabilities, then `NewSession`, `SetCapabilities`, `SetSnapshot` and `BuildPayload`. No store, service loop, POST or controller. The first probe failed by assuming a pending payload already had a port table. The corrected probe checked its absence and used a separate in-memory `State{Adopted:true}` solely to inspect managed JSON.
+
+| Local observation | US8 | USL8A |
+|---|---|---|
+| Catalogue medium | GE | SFP+ |
+| Managed table with stub media | 8 GE | 8 GE |
+| Rows with nonzero PoE capability | 8 | 0 |
+| Profile uplinks despite unknown uplink | 1 | 1 |
+| Rows with speed capabilities | 0 | 0 |
+| Rows carrying a zero RX packet count without evidence | 8 | 8 |
+
+Automatic selection returned US8 with score 0. Clearing `PoECaps` and `IsUplink` on a private copy of each descriptor before session creation produced eight GE rows with no nonzero PoE bits and no uplink in both cases. This was an offline experiment only. The profile code and branding persisted. Empty capabilities still produced `fw_caps=1073741827`, connect port 22, CPU 1.5, 128 MiB memory and 17 seconds of uptime after 17 seconds of simulated bridge time. The managed branch also hardcodes platform and kernel metadata. A missing speed bitmap leaves the controller's default choices unresolved.
+
+**Feasibility.** Local port rows are feasible. Neither profile is approved for truthful end-to-end use. Upstream [controller observations](../../CLAUDE.md) indicate UDAPI version matters for speed and media and that PoE and naming can follow the controller profile. No local override proves what a particular Network version stores or displays.
+
+**Plan only.** Check the target catalogue first. If warranted, explore an opt-in presentation policy on copied descriptors and the final merged payload, including provisioned fields. Require explicit suppression of unsupported power, optics, uplinks, management and platform claims. Track availability through snapshot output, rates, tables and health summaries. Compare legacy payload contracts with the policy absent. Repeat the stub experiment across fresh, provisioned and restored states before separately authorized controller testing. Reject any model that restores misleading controls or hardware claims.
 
 ### Required wire and app checks before release
 
