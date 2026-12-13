@@ -70,3 +70,36 @@ The proposed TrueNAS Compose service polls the switch management UI and later se
 The current loop keeps the previous snapshot on collection error and withholds informs starting at the fifth consecutive failure by default. It resumes after success. UniFi determines when to show Disconnected. For strict monitoring, use the existing loop's `StaleAfter` value of 1 in the opt-in wiring before M4, with tests. This is a proposed code-level setting, not a YAML key. Distinguish stale telemetry, authentication failure, device unreachable, controller unreachable and bridge stopped. Never turn poll failure into eight down links. A container outage stops reporting and may cause a delayed offline indication. It must leave port configuration and forwarding untouched.
 
 Reuse [Containerfile](../../Containerfile) and the shape of [deploy/compose.yaml](../../deploy/compose.yaml). Build a pinned fork image once the driver exists. Run one nonroot replica, read-only configuration at `/etc/disunified/config.yaml`, no published ports, no privileged mode or host networking. Use a one-shot command with no restart loop in M3. Reserve `/var/lib/disunified` for explicitly approved state in M4. [Security](SECURITY.md) explains why simply mounting the upstream volume would violate the current secret rule.
+
+## M2.3 decision · offline collection only
+
+The [replay collector](../../internal/drivers/tplink-easy-smart/replay.go)
+takes two isolated declarations in memory. It has no HTTP client, session,
+driver interface or automatic fallback. One sequential series pins a
+six-byte unicast MAC before checking ports, even across a failed panel.
+Only the public profile labels and port results leave the parser.
+Description and network fields undergo structural checks only.
+
+The grammar caps each declaration at 4096 bytes. It matches complete,
+ordered literal objects with Go regular expressions. The provisional
+system syntax uses var, bare keys, double-quoted printable ASCII strings
+up to 255 bytes without escapes or angle brackets, and a final semicolon.
+These bounds and the exact label spellings are reconstruction choices.
+Each port array allows eight unsigned canonical decimal slots of up to
+nine digits followed by two literal zeros. Reject any other suffix.
+No script extraction, evaluation, extra declarations or UI constructors.
+
+The local observation type keeps missing fields out of JSON. A present
+false value survives encoding. Auto omits the configured fixed mode.
+Down omits negotiated rate and duplex. Invalid mandatory values reject
+the whole observation. Statistics are unavailable and PoE is unsupported.
+CPU, memory, uptime, packet counters and rates have no output fields.
+The M2.1 offline nullable-slot test still distinguishes numeric zero from
+absence. A future verified counter decoder needs per-field presence,
+validity, direction and units before adding any statistics to this type.
+
+The command encodes Snapshot directly and the inform layer derives defaults
+from scalar zeros. Neither consumes this observation. Keep both contracts
+unchanged. Registration remains deferred beyond M2.3. Revisit optional
+generic availability metadata only with a tested collection-only gate and
+a separate review of every consumer.

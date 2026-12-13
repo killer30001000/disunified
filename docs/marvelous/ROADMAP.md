@@ -29,8 +29,8 @@ These are upstream baseline results. No new driver, device fixture, race run, AR
 | M1 — Architecture & discovery | Four English plans, source and license record, baseline with limitations, design and unresolved decisions. Accepted. |
 | M2 — Read-only TP-Link driver | In progress. Real scrubbed evidence, reliable identity, eight accurate ports, verified available counters, no writer interfaces or forbidden calls. Collection only. |
 | M2.1 — Read-only driver foundation | Accepted and merged. Original synthetic fixtures and loopback tests only. Registration withheld. |
-| M2.2 — Hardware validation | Accepted. [Owner observations](HARDWARE-EVIDENCE.md) confirm the chassis, firmware, HTTP form and login, seven system fields, initial port read, six arrays of ten integers, eight UI rows and three actual-mode codes. The build-specific scrubber covers reviewed metadata for these three views only. M2.1 cannot parse either observed object. Session details, exact system syntax and unobserved modes remain open. Statistics stay disabled. Follow [the local procedure](HARDWARE-VALIDATION.md) under a fresh authorization for any further observation. M2.3 has not started. |
-| M2.3 — Complete collector | Pending firmware evidence, safe output for unavailable data and a tested collection-only gate before registration. |
+| M2.2 — Hardware validation | Accepted. [Owner observations](HARDWARE-EVIDENCE.md) confirm the chassis, firmware, HTTP form and login, seven system fields, initial port read, six arrays of ten integers, eight UI rows and three actual-mode codes. The build-specific scrubber covers reviewed metadata for these three views only. M2.1 cannot parse either observed object. Session details, exact system syntax and unobserved modes remain open. Statistics stay disabled. Follow [the local procedure](HARDWARE-VALIDATION.md) under a fresh authorization for any further observation. |
+| M2.3 — Complete collector | Partial. Offline declaration replay and local availability handling implemented. Authentic syntax, session validation and collection-only service isolation remain open. No registration. |
 | M3 — Docker integration | Reproducible pinned fork image and isolated TrueNAS Compose design. Exercise one-shot collection against mocks, nonroot permissions, cancellation, secret handling and recreation without network privileges. No controller traffic. |
 | M4 — UniFi adoption & monitoring | Separate authorization after resolving the profile, payload, key custody and controller-side risks. Pass offline replay first. Then, only in an authorized isolated lab, verify pending, adoption, accurate app display, stale/offline transition, recovery and restart with the same identity. No physical writes. |
 | M5 — Network topology & VLAN discovery | For each supported read source, add authorized captures and tests for mode, port mapping, tagging and PVID. Prove topology independently. Report unknown when no evidence exists. No VLAN changes. |
@@ -54,7 +54,7 @@ Tested locally on Linux amd64 on branch `marvelous/m2.1-driver-foundation` based
 ## M2.2 and M2.3 implementation order after acceptance
 
 1. **Obtain evidence before coding.** Establish the exact model string, region, installed firmware and available authentication options. Use already authorized, sanitized read captures or obtain separate permission for collection in a lab. No existing TP-Link fixtures were found. Do not manufacture responses from SDK tests. If evidence is missing, leave the affected support claim open.
-2. **Prepare the fixture set.** Extend the [build-specific scrubber](../../scripts/sanitize-tplink-easy-smart.py) only for independently reviewed structures. Require independent review and explicit owner approval before importing any reconstructed subset under `docs/fixtures/tplink-easy-smart-<version>/`. Keep session evidence value-free. Pair link state and any separately authorized counter samples with independent UI observations. Record gaps without triggering failures or changing ports. Steps 3–6 belong to M2.3 and require a separate go-ahead.
+2. **Prepare the fixture set.** Extend the [build-specific scrubber](../../scripts/sanitize-tplink-easy-smart.py) only for independently reviewed structures. Require independent review and explicit owner approval before importing any reconstructed subset under `docs/fixtures/tplink-easy-smart-<version>/`. Keep session evidence value-free. Pair link state and any separately authorized counter samples with independent UI observations. Record gaps without triggering failures or changing ports. Offline work is scoped to M2.3. Registration and live work remain deferred.
 3. **Write failing tests first.** Specify the [neutral mapping](ARCHITECTURE.md) and [approved request set](COMPATIBILITY.md). Establish snapshot expectations and the absence of all write methods. Test driver registration collisions and CLI/YAML service refusal before general availability.
 4. **Build the isolated collector.** In `internal/drivers/tplink-easy-smart/`, separate driver registration and validation, session transport, bounded literal parser and snapshot assembly. Keep vendor code here. No endpoint discovery, scripting engine, switch writes, controller client or additional runtime. Confirm context cancellation and cleanup with the mock server.
 5. **Address missing data explicitly.** Design the smallest optional neutral observation metadata and safe collection output. Prove byte-for-byte or semantic compatibility for existing drivers as appropriate. Do not emit unknown counters as zero. If statistics cannot be validated, omit them and record the coverage gap. If carrier cannot be distinguished from administrative state, M2 remains incomplete.
@@ -80,3 +80,14 @@ Tested locally on Linux amd64 on branch `marvelous/m2.1-driver-foundation` based
 - **Before distribution**, what rights apply to any proposed third-party material, and which evidence may be published? An independent implementation with original tests avoids depending on disputed SDK terms.
 
 The collector is a viable next step subject to evidence. End-to-end UniFi monitoring remains conditional. Failure to resolve an M4 requirement leaves a usable local collector and keeps adoption disabled.
+
+## M2.3 offline review · 2026-12-13
+
+Based on [PR #3](https://github.com/killer30001000/disunified/pull/3)
+at 6df1994d19292a724193c850a3a38f078c1c8f85. The private reconstruction
+is separate from upstream capture fixtures. No support matrix promotion.
+Stop for owner review before [local session validation](SESSION-VALIDATION.md).
+The next evidence needed is the system read and its literal syntax, plus
+a safe way to establish authentication and expiry without recording secrets.
+Statistics need independent passive-read approval and mapping evidence.
+No M3, M4 or M5 work is enabled by this checkpoint.

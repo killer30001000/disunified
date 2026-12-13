@@ -1,0 +1,9 @@
+var info_ds = {
+  descriStr: ["sample"],
+  macStr: ["02:00:00:00:00:08"],
+  ipStr: ["192.0.2.8"],
+  netmaskStr: ["255.255.255.0"],
+  gatewayStr: ["192.0.2.1"],
+  firmwareStr: ["1.0.0 Build 20250710 Rel.71093"],
+  hardwareStr: ["TL-SG108E(UN) V6.0"]
+};

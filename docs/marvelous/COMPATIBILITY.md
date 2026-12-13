@@ -106,3 +106,27 @@ Automatic selection returned US8 with score 0. Clearing `PoECaps` and `IsUplink`
 3. `sysStats` supplies fixed CPU and memory figures when memory is absent. The session can substitute bridge uptime. Port and uplink tables emit scalar counters, byte rates, inferred STP state and satisfaction even when inputs are missing. Require availability-aware output across all these paths. No synthetic health scores, zero-filled missing counters or stale readings presented as fresh. Compare legacy payloads for regressions.
 4. Only the Leaf normally reports vendor firmware, reduced to a numeric wire format. Other models use a catalogue version and can emulate upgrades. Preserve the actual hardware and complete firmware in the collector. Verify an honest, distinguishable presentation of both in UniFi before claiming app coverage. No forced fake version, update action or representation of an emulated upgrade as a real TP-Link change.
 5. The app can expose configuration regardless of driver support. Confirm controller behaviour with read-only overrides and unavailable fields. Never describe a stored UniFi preference as switch state. If the controller requires misleading claims, stop at local monitoring.
+
+## M2.3 interpretation of release 71093
+
+The [evidence-derived reconstructed fixtures](../../internal/drivers/tplink-easy-smart/testdata/reconstructed-v6-71093)
+exercise a provisional grammar. No authentic response, device poll or
+controller display was tested. Only the exact public label pair is accepted
+for replay. Other spellings and builds require independent review.
+
+| Input | Mapping in the offline result | Evidence boundary |
+|---|---|---|
+| System | Seven ordered singleton strings | Shape observed. Literal grammar, encoding and optional values open. |
+| Panel | Six ordered arrays of ten integers, indexes 0–7 become ports 1–8 | Observed shape and row mapping. Remaining slots checked for zero only. |
+| state | 1 enabled, 0 disabled | Only 1 observed. Enabled with no carrier is valid. Disabled with carrier is rejected as ambiguous. |
+| spd_cfg | 1 Auto or fixed 2–6 | Only Auto observed. No inferred negotiated mode. |
+| spd_act | 0 down, 2/3 10 half/full, 4/5 100 half/full, 6 1000 full in Mb/s | Only 0, 5 and 6 matched UI rows. Reject Auto, 7 and unknown codes. |
+| fc_cfg and fc_act | Separate Off (0) and On (1) flags | Zero consistent with Off. On comes from labels alone. Independent column assignment remains provisional. |
+| trunk_info | Validate nested shape only | No membership or group count. Standalone labels and selState are outside the grammar. |
+| Physical maximum | 1000 Mb/s per copper port, no PoE | Manufacturer specification. No capability bitmap inferred. |
+
+UsesStaticLabels marks a row using any unobserved mapping. A clear flag
+means its individual codes have UI comparisons, without confirming that
+combination or row on a device. US8 still advertises PoE and USL8A uses
+SFP+. Descriptor experiments do not establish controller presentation.
+No model selection or payload change.
