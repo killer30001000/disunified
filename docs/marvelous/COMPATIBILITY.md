@@ -2,6 +2,8 @@
 
 **PRIVATE · HomeLab · M2.1 review · 2026-12-12 UTC**
 
+**M2.2 update · 2026-12-13.** The owner confirmed the login form and successful manual sign-in. System Info contains all seven M1 `info_ds` fields as singleton string arrays. The initial port read has six ten-integer arrays for eight UI rows. Both structures conflict with M2.1. Code 1 matched Enabled in `state` and Auto in `spd_cfg`. The owner matched `spd_act` codes 0, 5 and 6 to Link Down, 100MF and 1000MF in the mapped slots. See the [hardware evidence matrix](HARDWARE-EVIDENCE.md#compatibility-matrix) for the limits of these findings. Statistics remain unverified. Four packet categories in the family guide cannot establish the reference pair layout or the synthetic 16 slots.
+
 **Evidence levels.** “Source” means code or packaging inspected at the versions below. “Reference” describes behaviour reported by tplink-tool. “Target” is the requested hardware. No target firmware, controller database, packet, device page or app screen was observed in M1. Recommendations require confirmation through [the test plan](ROADMAP.md).
 
 ## Version and license record
@@ -11,7 +13,7 @@
 | disunified | [041a5e4c04d46dd619b54e3f6c9d1d9955f0620f](https://github.com/TechBlueprints/disunified/commit/041a5e4c04d46dd619b54e3f6c9d1d9955f0620f), [MIT](../../LICENSE), copyright 2026 Clint Goudie-Nice (TechBlueprints). Retain copyright and permission notice in copies or substantial portions. Preserve [NOTICE](../../NOTICE) and third-party credits. Contributions follow upstream MIT terms. |
 | unifi-emu | [v0.5.5](https://github.com/jamesbraid/unifi-emu/tree/v0.5.5), MIT, James Braid. disunified uses its inform package and catalogue and maintains a fork of session and table code. Independent project, unaffiliated with Ubiquiti. |
 | tplink-tool | [PyPI 0.2.1](https://pypi.org/project/tplink-tool/0.2.1/) source archive `tplink_tool-0.2.1.tar.gz`, SHA-256 `4f42a48695886c77498dce412852738b81610b23de4b2574f9d95318d3a349e5`, matched [PyPI metadata](https://pypi.org/pypi/tplink-tool/0.2.1/json). Inspected statically. PyPI, `pyproject.toml` and `PKG-INFO` declare MIT. The packaged `LICENSE` contains GPL v3 and the README explicitly names GPL v3. Licensing is unresolved. |
-| Target | TP-Link TL-SG108E(UN) V6.0, eight 1 GbE copper ports, no PoE, as specified for this project. Firmware build, localization, account model, HTTPS support and actual response shapes unknown. |
+| Target | The owner visually confirmed TL-SG108E(UN) V6.0 and eight RJ45 ports. TP-Link specifies Gigabit copper without PoE. The owner read `1.0.0 Build 20250710 Rel.71093` in the German System Info view. The approved observations used HTTP and administrator access. The build differs from the M1 reference. See the [manual access conditions](SECURITY.md#m22-manual-observation-exceptions) and [protocol evidence](HARDWARE-EVIDENCE.md). |
 | Reference hardware | README lists TL-SG108E v6.0 with firmware `1.0.0 Build 20230218 Rel.50633` using cookie sessions. It does not establish a match for the target region or installed build. The README also reports broken cable diagnostics on this build. Exclude diagnostics. |
 | Other families | The reference's TL-SG1016DE v2.0 uses client-IP sessions and different page structures. No fallback to this protocol. The driver name must not imply coverage of other models, revisions or PoE variants. |
 
@@ -45,6 +47,8 @@ Require a verified cookie-based success pattern, a matching identity page and a 
 | 2 / 3 | 10 Mb/s half / full duplex |
 | 4 / 5 | 100 Mb/s half / full duplex |
 | 6 | 1000 Mb/s full duplex |
+
+The [supplementary UI labels](HARDWARE-EVIDENCE.md#supplementary-ui-labels) agree with the M1 speed table at indices 1–6. Only configured mode 1 and actual modes 0, 5 and 6 were matched on the unit. The blank label at index 7 has no verified meaning. A standalone LAG label list shares a name with the nested numeric field `all_info.trunk_info`. It cannot establish port membership.
 
 The SDK maps unrecognized codes including 0 to no speed. It treats `state` as enabled. Its formatted UP/DOWN text alone is insufficient proof of physical carrier. Confirm an enabled idle port, an active port and any available disabled-port observation against the device UI without changing port settings. Only a proven no-link encoding can map to down. Compare both configured and negotiated values. Enumeration of possible settings alone does not establish supported speeds on each port.
 
