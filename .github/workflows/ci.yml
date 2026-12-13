@@ -29,6 +29,8 @@ jobs:
         run: python3 scripts/sanitize-controller_test.py
       - name: The SONiC scrub on LLDP neighbours (a UniFi name in the description), idempotent on every capture
         run: python3 scripts/sanitize-sonic_test.py
+      - name: Check the TP-Link scrubber against synthetic declarations
+        run: python3 -I -B scripts/sanitize-tplink-easy-smart_test.py
 
   deb:
     runs-on: ubuntu-latest

@@ -1,8 +1,8 @@
 # Marvelous UniFi Bridge — roadmap and verification
 
-**PRIVATE · HomeLab · M2.1 review copy · 2026-12-12 UTC**
+**PRIVATE · HomeLab · M2.2 hardware validation · 2026-12-13**
 
-M0 and M1 were accepted. Fork main `81d1bfe` merged M1 in PR #1. **M2.1 is ready for owner review. Stop before M2.2.** All later steps are proposals. No live access, adoption, deployment, configuration change or publication is authorized by this roadmap.
+M0 through M2.2 were accepted. Fork main merged M1 in PR #1 and M2.1 in [PR #2](https://github.com/killer30001000/disunified/pull/2) at `fb1acfc3f3fd6470355a059ede6aba1fee0ad1ec`. **The owner accepted M2.2 with partial protocol coverage.** Both [manual observations](HARDWARE-EVIDENCE.md) have ended. Acceptance covers the hardware evidence and scrubber. Further device access, adoption, deployment and configuration changes remain outside scope.
 
 ## M1 baseline
 
@@ -28,8 +28,8 @@ These are upstream baseline results. No new driver, device fixture, race run, AR
 | M0 — Project planning | Completed per brief. |
 | M1 — Architecture & discovery | Four English plans, source and license record, baseline with limitations, design and unresolved decisions. Accepted. |
 | M2 — Read-only TP-Link driver | In progress. Real scrubbed evidence, reliable identity, eight accurate ports, verified available counters, no writer interfaces or forbidden calls. Collection only. |
-| M2.1 — Read-only driver foundation | Implemented with original synthetic fixtures and loopback tests. Registration withheld. Awaiting acceptance. |
-| M2.2 — Hardware validation | Pending separate approval. Follow [the local procedure](HARDWARE-VALIDATION.md) and document evidence gaps. |
+| M2.1 — Read-only driver foundation | Accepted and merged. Original synthetic fixtures and loopback tests only. Registration withheld. |
+| M2.2 — Hardware validation | Accepted. [Owner observations](HARDWARE-EVIDENCE.md) confirm the chassis, firmware, HTTP form and login, seven system fields, initial port read, six arrays of ten integers, eight UI rows and three actual-mode codes. The build-specific scrubber covers reviewed metadata for these three views only. M2.1 cannot parse either observed object. Session details, exact system syntax and unobserved modes remain open. Statistics stay disabled. Follow [the local procedure](HARDWARE-VALIDATION.md) under a fresh authorization for any further observation. M2.3 has not started. |
 | M2.3 — Complete collector | Pending firmware evidence, safe output for unavailable data and a tested collection-only gate before registration. |
 | M3 — Docker integration | Reproducible pinned fork image and isolated TrueNAS Compose design. Exercise one-shot collection against mocks, nonroot permissions, cancellation, secret handling and recreation without network privileges. No controller traffic. |
 | M4 — UniFi adoption & monitoring | Separate authorization after resolving the profile, payload, key custody and controller-side risks. Pass offline replay first. Then, only in an authorized isolated lab, verify pending, adoption, accurate app display, stale/offline transition, recovery and restart with the same identity. No physical writes. |
@@ -54,7 +54,7 @@ Tested locally on Linux amd64 on branch `marvelous/m2.1-driver-foundation` based
 ## M2.2 and M2.3 implementation order after acceptance
 
 1. **Obtain evidence before coding.** Establish the exact model string, region, installed firmware and available authentication options. Use already authorized, sanitized read captures or obtain separate permission for collection in a lab. No existing TP-Link fixtures were found. Do not manufacture responses from SDK tests. If evidence is missing, leave the affected support claim open.
-2. **Prepare the fixture set.** Plan a vendor scrubber under `scripts/` and versioned captures under `docs/fixtures/tplink-easy-smart-<version>/`. Accept only sanitized page data and non-sensitive session metadata. Cover authenticated, expired and denied responses, settings and statistics. Pair link state and counter samples with independently verified UI observations. Record gaps without triggering failures or changing ports on real equipment.
+2. **Prepare the fixture set.** Extend the [build-specific scrubber](../../scripts/sanitize-tplink-easy-smart.py) only for independently reviewed structures. Require independent review and explicit owner approval before importing any reconstructed subset under `docs/fixtures/tplink-easy-smart-<version>/`. Keep session evidence value-free. Pair link state and any separately authorized counter samples with independent UI observations. Record gaps without triggering failures or changing ports. Steps 3–6 belong to M2.3 and require a separate go-ahead.
 3. **Write failing tests first.** Specify the [neutral mapping](ARCHITECTURE.md) and [approved request set](COMPATIBILITY.md). Establish snapshot expectations and the absence of all write methods. Test driver registration collisions and CLI/YAML service refusal before general availability.
 4. **Build the isolated collector.** In `internal/drivers/tplink-easy-smart/`, separate driver registration and validation, session transport, bounded literal parser and snapshot assembly. Keep vendor code here. No endpoint discovery, scripting engine, switch writes, controller client or additional runtime. Confirm context cancellation and cleanup with the mock server.
 5. **Address missing data explicitly.** Design the smallest optional neutral observation metadata and safe collection output. Prove byte-for-byte or semantic compatibility for existing drivers as appropriate. Do not emit unknown counters as zero. If statistics cannot be validated, omit them and record the coverage gap. If carrier cannot be distinguished from administrative state, M2 remains incomplete.
