@@ -1,6 +1,6 @@
 # Read-only security design
 
-**PRIVATE · HomeLab · M1 proposal · 2026-12-12 UTC**
+**PRIVATE · HomeLab · M2.1 review · 2026-12-12 UTC**
 
 The boundary covers the physical TL-SG108E and its persistent configuration, counters and forwarding behaviour. Login necessarily creates transient session state. The collector may perform authentication and verified reads only. Controller adoption changes UniFi records and is a separate, later decision. M1 authorizes neither operation on real equipment.
 
@@ -14,6 +14,22 @@ The following findings apply to [the audited revision](ARCHITECTURE.md).
 | [runOne](../../cmd/disunified/main.go) | Address, clock and syslog interfaces are wired separately. Device-wide flags including reboot, hostname, IGMP, NTP, SSH keys and SNMP are enabled. `allow_initial_changes` relaxes the first-push hold. `no_seed` only skips seeding. Neither enforces read-only behaviour. |
 | [deviceAs, applyPending, reconcile](../../internal/informloop/loop.go) | Interface discovery also inspects the collector. Without port and outlet controllers the loop still attempts address, NUT, syslog, clock, device settings and key installation where available. Command effects such as locate, port recovery or reboot have separate paths. Restart and failed informs can trigger reconciliation. |
 | [Session](../../internal/device/session.go) and [REST provisioning](../../cmd/disunified/main.go) | A config can be marked followed, a firmware upgrade emulated or settings echoed without the device changing. Optional REST calls can write names and overrides in UniFi. Neither an acknowledgement nor an editable control indicates TP-Link support. |
+
+## Enforced in M2.1
+
+The unregistered [driver](../../internal/drivers/tplink-easy-smart) can be opened directly for trusted loopback mocks only. Supply only generated test credentials. A loopback address does not authenticate the process listening there. Never point it at a forwarder. The driver neither reads credential files nor launches children. Its device exposes only the four methods below and advertises no optional capabilities.
+
+| Allowed request | Exact payload and session rule |
+|---|---|
+| POST `/logon.cgi` | Only the canonical URL-encoded configured username and password with `logon=Login`. No cookie. |
+| GET `/SystemInfoRpm.htm` | Empty body, current session cookie only. Check identity before ports. |
+| GET `/PortSettingRpm.htm` | Empty body, current session cookie only. |
+
+The send boundary compares the method, complete URL value and body to the fixed policy before constructing a new HTTP request. The configured scheme, literal loopback address and port must match. No hostname resolution, arbitrary headers, URL credentials, path aliases, queries (even a bare question mark), redirects, proxy selection or compression. One RoundTrip per request. Normal TLS verification applies. Statistics, logout and every other path remain blocked.
+
+The poll budget is 15 seconds including waiting and retries. Each request gets up to 3 seconds, headers up to 32 KiB and body up to 256 KiB. Close cancels work, waits for the poll, drops local references to credentials and session, and closes idle connections. Go does not guarantee memory zeroization. No persistence or logging. Errors expose categories only.
+
+A single in-memory cookie slot accepts only a host-only `H_P_SSID` at root scope with an exact synthetic login marker. The first complete authenticated poll validates the result. Reject insecure use of Secure cookies, ambiguous headers and unsolicited cookie replacement. Honor known expiry with a three-second margin and reject Max-Age above one day as a local mock limit. No assumed lifetime. A read-side 401 or exact synthetic expiry page permits one reauthentication and full restart. Login rejection, 403, malformed responses and a second expiry end the poll. These thresholds and signals need review against [local evidence](HARDWARE-VALIDATION.md).
 
 ## Required controls for M2 through M5
 
