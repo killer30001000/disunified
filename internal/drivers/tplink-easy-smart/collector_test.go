@@ -228,3 +228,19 @@ func TestIdentityAcrossRenewal(t *testing.T) {
 	}
 	m.check(t, loginPath, systemPath, portsPath, loginPath, systemPath)
 }
+
+func TestSyntheticSessionCannotSelectFirmware(t *testing.T) {
+	system, _ := reconstructed(t)
+	m := newMock(t, func(w http.ResponseWriter, r *http.Request, _ int) bool {
+		if r.URL.Path != systemPath {
+			return false
+		}
+		io.WriteString(w, system)
+		return true
+	})
+	d := openMock(t, m)
+	if snap, err := d.Start(t.Context()); err != errFormat || snap != nil || d.client.session.current() != nil {
+		t.Fatal("mixed protocol accepted")
+	}
+	m.check(t, loginPath, systemPath)
+}

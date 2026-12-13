@@ -2,6 +2,7 @@ package stub
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -175,5 +176,29 @@ func TestUPSFile(t *testing.T) {
 	}
 	if snap2.System.Battery != nil {
 		t.Error("a file with no battery block reported a battery")
+	}
+}
+
+// Legacy snapshots still serialize scalar counters, including zero.
+func TestLegacySnapshotJSON(t *testing.T) {
+	d := open(t, filepath.Join(fixtures, "flexxg-4x25g.yaml"), nil)
+	defer d.Close()
+	snap, err := d.Start(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap.Ports[0].Counters.RxPackets = 0
+	raw, err := json.Marshal(snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out struct {
+		Ports []struct{ Counters map[string]uint64 }
+	}
+	if err := json.Unmarshal(raw, &out); err != nil || len(out.Ports) != 5 {
+		t.Fatal("snapshot shape")
+	}
+	if n, ok := out.Ports[0].Counters["RxPackets"]; !ok || n != 0 {
+		t.Fatal("missing scalar zero")
 	}
 }

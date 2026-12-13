@@ -79,3 +79,20 @@ The [device checklist](../adding-a-device.md) reports deletion of the previous U
 ## Evidence handling and release
 
 Only use authorized scrubbed captures. Strip credentials, cookies, tokens, private addresses, serials, MACs, names, descriptions, topology and embedded script values before retention. Exclude login request bodies. Keep the structural evidence needed by parsers. Require a second scrub to be idempotent, manual review and `scripts/check-site-info.sh --staged`. No raw traces or support bundles in Git. Respect the [license discrepancy](COMPATIBILITY.md). A private plan grants no publication, issue, PR, push, merge, deployment or device access permission.
+
+## M2.3 isolation review
+
+The [session checklist](SESSION-VALIDATION.md) is a proposal only.
+The mock form builder, success and expiry markers and cookie policy
+belong to the synthetic session. The firmware replay accepts no credentials.
+There is no firmware login strategy enabled. Never select one by inspecting
+a response after submitting mock credentials. Require independent evidence
+and explicit selection before any future request.
+
+The command has no TP-Link import. With transport supplied, flag and YAML
+options reach driver lookup before polling, state loading, REST, adoption,
+provisioning or reconciliation. The command regression covers both service
+and one-shot options at that boundary. The independent manual identity mode
+without a transport can bypass lookup and remains out of scope. An unknown
+driver name alone is no general service interlock. No registration,
+controller endpoint, persistent identity, writer or new allowed request.

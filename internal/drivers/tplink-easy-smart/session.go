@@ -3,6 +3,7 @@ package tplinkeasysmart
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -21,6 +22,12 @@ var (
 	errDenied  = errors.New("authentication denied")
 	errExpired = errors.New("session expired")
 )
+
+// Only the form field names and declared action were observed. Keep the
+// mock encoding and submit value with the mock cookie and marker policy.
+func syntheticForm(username, password string) string {
+	return url.Values{"username": {username}, "password": {password}, "logon": {"Login"}}.Encode()
+}
 
 // Single-origin, single-cookie store, owned by the serialized poll.
 // Never assume the reference firmware's reported lifetime.

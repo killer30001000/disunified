@@ -1,4 +1,4 @@
-// Package tplinkeasysmart is an unregistered, synthetic-only foundation
+// Package tplinkeasysmart is an unregistered loopback mock and offline replay parser
 // for the TP-Link TL-SG108E(UN) V6.0. No target firmware is validated.
 package tplinkeasysmart
 
@@ -37,7 +37,7 @@ func (Driver) Open(ctx context.Context, cfg devicemodel.DriverConfig) (devicemod
 	if err != nil || !target.Addr().IsLoopback() || target.Addr().Zone() != "" || target.Port() == 0 || target.String() != u.Host {
 		return nil, errConfig
 	}
-	form := url.Values{"username": {cfg.Username}, "password": {cfg.Password}, "logon": {"Login"}}.Encode()
+	form := syntheticForm(cfg.Username, cfg.Password)
 	lifetime, cancel := context.WithCancel(context.Background())
 	return &device{client: newClient(*u, form), lifetime: lifetime, cancel: cancel, gate: make(chan struct{}, 1)}, nil
 }

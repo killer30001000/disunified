@@ -9,7 +9,7 @@ import (
 	"github.com/TechBlueprints/disunified/internal/devicemodel"
 )
 
-// Every page and mutation in this package is synthetic, never a capture.
+// Every page returned by this helper is synthetic, never a capture.
 func fixture(t *testing.T, name string) string {
 	t.Helper()
 	b, err := os.ReadFile("testdata/synthetic/" + name + ".htm")
