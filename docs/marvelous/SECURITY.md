@@ -58,6 +58,28 @@ The owner accepted the unresolved TLS result and separately approved the HTTP an
 
 The first window closed before the port comparison. The owner separately approved a second 30-minute window starting on explicit confirmation, with a fresh RAM profile, the same Mac, switch and verified HTTP origin. The owner again accepted the HTTP and built-in script risks and separately authorized one manual administrator sign-in, including the risk of displacing their own previous session. Any other or unidentified session was a stop condition. The only approved views were the start page, automatic system identity check and the initial port settings display. This exception ended after the port observation. The second RAM profile was discarded. Neither approval may be reused.
 
+## M2.3b manual scope and authentication limits
+
+The [owner checklist](SESSION-VALIDATION.md) requires fresh, separate
+decisions on shared-path HTTP, administrator access and built-in scripts.
+The [M2.2 exposure assessment](#m22-manual-observation-exceptions) still
+applies. Neither TCP timeout established HTTPS capability or certificate
+trust. Do not retry without a new reason and separate approval. No
+exception extends to automated HTTP, a collector test or deployment.
+
+Treat missing evidence as a reason to stop. If a browser view would reveal
+cookie values or require recording login traffic, omit the observation.
+Do not pass data between profiles or instrument the browser. Closing the
+RAM profile cannot revoke a server session. Use only existing passive
+indicators after closure. See the [M2.3b record](SESSION-EVIDENCE.md).
+
+For a future firmware policy, discard any incomplete sample and local
+session on ambiguous authentication. Stop without reauthentication,
+including on an unexplained 401, 403, redirect or login-like page with
+status 200. No unattended restart by an outer loop. The synthetic retry
+and expiry rules above apply only on loopback. Renewal in the longer-term
+design below requires independently verified signals and separate review.
+
 ## Transport, secrets and failure policy
 
 - **Transport risk.** The reference uses plaintext HTTP, including the login form and reusable session cookie. Verify target HTTPS availability separately. Enforce certificate validation where available, with no silent downgrade. If only HTTP is available, require an explicit risk decision and isolated management access before any deployment. Use least privilege if the firmware offers a read-only account. Its existence is unknown. A read-only client cannot limit the rights of stolen admin credentials.
@@ -82,7 +104,7 @@ Only use authorized scrubbed captures. Strip credentials, cookies, tokens, priva
 
 ## M2.3 isolation review
 
-The [session checklist](SESSION-VALIDATION.md) is a proposal only.
+The [session checklist](SESSION-VALIDATION.md) grants no access.
 The mock form builder, success and expiry markers and cookie policy
 belong to the synthetic session. The firmware replay accepts no credentials.
 There is no firmware login strategy enabled. Never select one by inspecting

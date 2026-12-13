@@ -1,8 +1,8 @@
 # Marvelous UniFi Bridge — roadmap and verification
 
-**PRIVATE · HomeLab · M2.2 hardware validation · 2026-12-13**
+**PRIVATE · HomeLab · M2.3b session and syntax validation · 2026-12-13**
 
-M0 through M2.2 were accepted. Fork main merged M1 in PR #1 and M2.1 in [PR #2](https://github.com/killer30001000/disunified/pull/2) at `fb1acfc3f3fd6470355a059ede6aba1fee0ad1ec`. **The owner accepted M2.2 with partial protocol coverage.** Both [manual observations](HARDWARE-EVIDENCE.md) have ended. Acceptance covers the hardware evidence and scrubber. Further device access, adoption, deployment and configuration changes remain outside scope.
+M0 through M2.3b were accepted. Fork main merged M1 in PR #1 and M2.1 in [PR #2](https://github.com/killer30001000/disunified/pull/2) at `fb1acfc3f3fd6470355a059ede6aba1fee0ad1ec`. All [M2.2](HARDWARE-EVIDENCE.md) and [M2.3b](SESSION-EVIDENCE.md#local-conditions) observation windows have ended. Further device access, adoption, deployment and configuration changes remain outside scope.
 
 ## M1 baseline
 
@@ -30,7 +30,9 @@ These are upstream baseline results. No new driver, device fixture, race run, AR
 | M2 — Read-only TP-Link driver | In progress. Real scrubbed evidence, reliable identity, eight accurate ports, verified available counters, no writer interfaces or forbidden calls. Collection only. |
 | M2.1 — Read-only driver foundation | Accepted and merged. Original synthetic fixtures and loopback tests only. Registration withheld. |
 | M2.2 — Hardware validation | Accepted. [Owner observations](HARDWARE-EVIDENCE.md) confirm the chassis, firmware, HTTP form and login, seven system fields, initial port read, six arrays of ten integers, eight UI rows and three actual-mode codes. The build-specific scrubber covers reviewed metadata for these three views only. M2.1 cannot parse either observed object. Session details, exact system syntax and unobserved modes remain open. Statistics stay disabled. Follow [the local procedure](HARDWARE-VALIDATION.md) under a fresh authorization for any further observation. |
-| M2.3 — Complete collector | Partial. Offline declaration replay and local availability handling implemented. Authentic syntax, session validation and collection-only service isolation remain open. No registration. |
+| M2.3a — Firmware-aware offline collector | Accepted and merged in [PR #4](https://github.com/killer30001000/disunified/pull/4) at `3df919d26a864559f02f0e6df4418050515ce751`. Offline declaration replay and availability handling only. |
+| M2.3b — Local session and syntax validation | [Accepted with partial protocol coverage](SESSION-EVIDENCE.md#acceptance-boundary). Form order, matching post-login display, system declaration boundaries and both public identity literals confirmed. Wire contract, cookie, expiry and full page syntax remain open. No registration. |
+| M2.3c — Firmware authentication | Pending a separate decision. The owner prefers a bounded local diagnostic tool that automates checks with one consolidated approval and, if needed, one secure local password entry. Start with offline contract tests and stop on unknown authentication states. Any hardware access requires fresh authorization. |
 | M3 — Docker integration | Reproducible pinned fork image and isolated TrueNAS Compose design. Exercise one-shot collection against mocks, nonroot permissions, cancellation, secret handling and recreation without network privileges. No controller traffic. |
 | M4 — UniFi adoption & monitoring | Separate authorization after resolving the profile, payload, key custody and controller-side risks. Pass offline replay first. Then, only in an authorized isolated lab, verify pending, adoption, accurate app display, stale/offline transition, recovery and restart with the same identity. No physical writes. |
 | M5 — Network topology & VLAN discovery | For each supported read source, add authorized captures and tests for mode, port mapping, tagging and PVID. Prove topology independently. Report unknown when no evidence exists. No VLAN changes. |
@@ -81,7 +83,7 @@ Tested locally on Linux amd64 on branch `marvelous/m2.1-driver-foundation` based
 
 The collector is a viable next step subject to evidence. End-to-end UniFi monitoring remains conditional. Failure to resolve an M4 requirement leaves a usable local collector and keeps adoption disabled.
 
-## M2.3 offline review · 2026-12-13
+## M2.3a offline review · 2026-12-13
 
 Based on [PR #3](https://github.com/killer30001000/disunified/pull/3)
 at 6df1994d19292a724193c850a3a38f078c1c8f85. The private reconstruction

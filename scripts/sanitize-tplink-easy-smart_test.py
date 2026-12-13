@@ -22,6 +22,8 @@ PORTS = declaration("ports")
 STATS = declaration("statistics")
 MAC = b"02:00:00:00:00:08"
 BUILD = ("--v6-20250710-rel71093",)
+DECLARATION = ("--v6-20250710-rel71093-form-order",)
+SYSTEM_REVIEW = ("--v6-20250710-rel71093-system-review",)
 
 
 def mock_form():
@@ -30,6 +32,35 @@ def mock_form():
     return {"model": "TL-SG108E(UN) V6.0", "firmware": "1.0.0 Build 20250710 Rel.71093",
             "form": {"method": "POST", "action": "/logon.cgi",
                      "names": ["password", "username", "logon"]}}
+
+
+def mock_form_declaration():
+    return {"model": "TL-SG108E(UN) V6.0", "firmware": "1.0.0 Build 20250710 Rel.71093",
+            "form_declaration": {"method": "POST", "action": "/logon.cgi",
+                                 "order": ["username", "password", "logon"],
+                                 "enctype": "not_observed"}}
+
+
+def mock_system_review():
+    # Only the two public identity fields were compared character by character.
+    return {"model": "TL-SG108E(UN) V6.0", "firmware": "1.0.0 Build 20250710 Rel.71093",
+            "system_review": {
+                "post_login_view": "matching_system_info",
+                "keyword": "var", "name": "info_ds", "assignment": "=",
+                "braces": "{}", "terminator": ";",
+                "identity_fields": {
+                    "keys": "unquoted", "separator": ":", "arrays": "[]", "quotes": "double",
+                    "firmwareStr": "1.0.0 Build 20250710 Rel.71093",
+                    "hardwareStr": "TL-SG108E(UN) V6.0",
+                },
+            }}
+
+
+REVIEW_PROFILES = (
+    (BUILD, mock_form, "form", "action"),
+    (DECLARATION, mock_form_declaration, "form_declaration", "action"),
+    (SYSTEM_REVIEW, mock_system_review, "system_review", "name"),
+)
 
 
 def mock_system_shape():
@@ -228,6 +259,109 @@ class ScrubberTest(unittest.TestCase):
             sample = mock_form()
             sample["form"]["names"] = bad
             self.reject(json.dumps(sample).encode(), args=BUILD)
+
+    def test_declared_order_is_pinned_and_idempotent(self):
+        sample = mock_form_declaration()
+        data = json.dumps(sample, sort_keys=True).encode()
+        expected = (json.dumps(sample, separators=(",", ":")) + "\n").encode()
+        for original in (data.ljust(4096), expected):
+            result = self.invoke(original, DECLARATION)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, expected)
+            self.assertEqual(result.stderr, b"")
+        self.reject(data, args=BUILD)
+        self.reject(data)
+        self.reject(data, args=BUILD + DECLARATION)
+        for other in (mock_form(), mock_system_shape(), mock_port_shape()):
+            self.reject(json.dumps(other).encode(), args=DECLARATION)
+
+    def test_declared_order_rejects_unconfirmed_variants(self):
+        sample = mock_form_declaration()
+        data = json.dumps(sample).encode()
+        for before, after in (
+            (b'"model":', b'"model":"hidden","model":'),
+            (b'"method":', b'"method":"POST","method":'),
+            (b'"username", "password"', b'"password", "username"'),
+            (b'"logon"', b'"password"'), (b'"logon"', b'"logon","extra"'),
+            (b'"logon"', br'"log\u006fn"'), (b'"username"', b'false'),
+            (b"not_observed", b"application/x-www-form-urlencoded"),
+            (b"POST", b"GET"), (b"71093", b"71094"), (b"V6.0", b"V6.1"),
+        ):
+            self.assertIn(before, data)
+            self.reject(data.replace(before, after, 1), args=DECLARATION)
+        for field in sample["form_declaration"]:
+            incomplete = mock_form_declaration()
+            del incomplete["form_declaration"][field]
+            self.reject(json.dumps(incomplete).encode(), args=DECLARATION)
+        for bad in (b"", data.ljust(4097), data[:-1], data + data, data + b"\x00",
+                    data + b"\xff", b"[" * 1500 + b"]" * 1500, b"null",
+                    b"<form></form>", b"Set-Cookie: synthetic", data + b"synthetic()"):
+            self.reject(bad, args=DECLARATION)
+
+    def test_system_review_is_pinned_and_idempotent(self):
+        sample = mock_system_review()
+        data = json.dumps(sample, sort_keys=True).encode()
+        expected = (json.dumps(sample, separators=(",", ":")) + "\n").encode()
+        for original in (data.ljust(4096), expected):
+            result = self.invoke(original, SYSTEM_REVIEW)
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (0, expected, b""))
+        for args in (BUILD, DECLARATION, ("--synthetic-v1",), BUILD + SYSTEM_REVIEW):
+            self.reject(data, args=args)
+        for bad in (data.ljust(4097), data[:-1], data + data, SYSTEM,
+                    json.dumps(mock_system_shape()).encode(),
+                    json.dumps(mock_form_declaration()).encode()):
+            self.reject(bad, args=SYSTEM_REVIEW)
+
+    def test_system_review_only_covers_observed_syntax(self):
+        sample = mock_system_review()
+        data = json.dumps(sample).encode()
+        for before, after in (
+            (b'"system_review":', b'"system_review":{},"system_review":'),
+            (b'"keys":', b'"keys":"unquoted","keys":'),
+            (b'"keyword":', b'"status":"200","keyword":'),
+            (b'"keys":', b'"macStr":"synthetic","keys":'),
+            (b'"keys":', b'"cookie":"synthetic","keys":'),
+            (b'"keys":', b'"charset":"utf-8","keys":'),
+            (b'"matching_system_info"', b'"logonInfo"'),
+            (b'"var"', b'"let"'), (b'"info_ds"', br'"info\u005fds"'),
+            (b'"="', b'"=="'), (b'"{}"', b'"[]"'), (b'";"', b'""'),
+            (b'"unquoted"', b'"quoted"'), (b'":"', b'"="'), (b'"double"', b'"single"'),
+            (b'"[]"', b'"new Array()"'), (b'"hardwareStr"', b'"descriStr"'),
+            (b'"hardwareStr": "TL-SG108E(UN) V6.0"', b'"hardwareStr": "TL-SG108E V6.0"'),
+            (b'"firmwareStr": "1.0.0 Build', b'"firmwareStr": "1.0.0  Build'),
+        ):
+            self.assertIn(before, data)
+            self.reject(data.replace(before, after, 1), args=SYSTEM_REVIEW)
+        for fields in (sample["system_review"], sample["system_review"]["identity_fields"]):
+            for name in list(fields):
+                value = fields.pop(name)
+                self.reject(json.dumps(sample).encode(), args=SYSTEM_REVIEW)
+                fields[name] = value
+
+    def test_reviews_cannot_import_session_material(self):
+        for field, value in (
+            ("session", {"name": "H_P_SSID"}), ("cookie", "H_P_SSID=synthetic"),
+            ("Set-Cookie", "H_P_SSID=synthetic; Path=/"), ("username", "synthetic"),
+            ("password", "synthetic"), ("Authorization", "Bearer synthetic"),
+            ("redirect", "https://other.example.net/"), ("wire_method", "POST"),
+            ("syntax", {"declaration": "var"}), ("logon", "Login"),
+        ):
+            for args, factory, section, _ in REVIEW_PROFILES:
+                for scope in (None, section):
+                    sample = factory()
+                    target = sample if scope is None else sample[scope]
+                    target[field] = value
+                    self.reject(json.dumps(sample).encode(), args=args)
+
+    def test_reviews_reject_embedded_locations_and_secrets(self):
+        private_ip = ".".join(map(str, (192, 168, 42, 17)))
+        for value in (private_ip, "synthetic.home.arpa", "H_P_SSID=synthetic",
+                      "Bearer synthetic", "c3ludGhldGlj", "%73ynthetic", "&#115;",
+                      "//other.example.net/", "/logon.cgi?next=/", "synthetic()"):
+            for args, factory, section, field in REVIEW_PROFILES:
+                sample = factory()
+                sample[section][field] = value
+                self.reject(json.dumps(sample).encode(), args=args)
 
     def test_unknown_and_duplicate_fields(self):
         self.reject(SYSTEM.replace(b'"macStr":', b'"macStr":["' + MAC + b'"],"macStr":'))

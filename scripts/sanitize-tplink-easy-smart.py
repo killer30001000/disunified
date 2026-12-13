@@ -2,8 +2,11 @@
 """Reconstruct a single reviewed data block from standard input.
 
 --synthetic-v1 handles mock declarations. --v6-20250710-rel71093 handles
-only reviewed form, system and port metadata. Never supply captures, request
-data, HTML or session material. See docs/marvelous/HARDWARE-EVIDENCE.md.
+only M2.2 form, system and port metadata. --v6-20250710-rel71093-form-order
+checks the M2.3b empty form declaration. --v6-20250710-rel71093-system-review
+checks the post-login identity display and the reviewed declaration subset.
+Never supply captures, request data, HTML or session material.
+See docs/marvelous/SESSION-EVIDENCE.md.
 """
 
 import json
@@ -85,7 +88,7 @@ def reviewed_number(token):
     return int(token)
 
 
-def reviewed_metadata(data):
+def decode_metadata(data):
     # Manual transcription of structure only. None of the reviewed literals
     # needs escapes. Reject duplicates at every depth before comparing keys.
     if len(data) > LIMIT or not data.isascii() or b"\\" in data or b"\0" in data:
@@ -97,6 +100,47 @@ def reviewed_metadata(data):
     except (ValueError, RecursionError):
         return None
     if not isinstance(obj, dict) or obj.get("model") != MODEL or obj.get("firmware") != FIRMWARE:
+        return None
+    return obj
+
+
+def canonical(obj, clean):
+    if obj != clean:
+        return None
+    return (json.dumps(clean, separators=(",", ":")) + "\n").encode("ascii")
+
+
+def reviewed_form_order(data):
+    # This order was reported on the empty form. It says nothing about
+    # submitted bytes. No control values or session fields are accepted.
+    return canonical(decode_metadata(data), {
+        "model": MODEL, "firmware": FIRMWARE,
+        "form_declaration": {"method": "POST", "action": "/logon.cgi",
+                             "order": ["username", "password", "logon"],
+                             "enctype": "not_observed"},
+    })
+
+
+def reviewed_system(data):
+    # The marker describes a visual comparison. Never accept response text,
+    # wire metadata or fields from the rest of the system object.
+    return canonical(decode_metadata(data), {
+        "model": MODEL, "firmware": FIRMWARE,
+        "system_review": {
+            "post_login_view": "matching_system_info",
+            "keyword": "var", "name": "info_ds", "assignment": "=",
+            "braces": "{}", "terminator": ";",
+            "identity_fields": {
+                "keys": "unquoted", "separator": ":", "arrays": "[]", "quotes": "double",
+                "firmwareStr": FIRMWARE, "hardwareStr": MODEL,
+            },
+        },
+    })
+
+
+def reviewed_metadata(data):
+    obj = decode_metadata(data)
+    if obj is None:
         return None
     clean = {"model": MODEL, "firmware": FIRMWARE}
     if "info_ds" in obj:
@@ -119,18 +163,21 @@ def reviewed_metadata(data):
         names = obj["form"].get("names")
         if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
             return None
-        # Form name order was not observed. Canonicalize the set.
+        # M2.2 observed only the name set. Preserve that profile's contract.
         obj["form"]["names"] = sorted(names)
         clean["form"] = {"method": "POST", "action": "/logon.cgi", "names": FORM_NAMES}
     else:
         return None
-    if obj != clean:
-        return None
-    return (json.dumps(clean, separators=(",", ":")) + "\n").encode("ascii")
+    return canonical(obj, clean)
 
 
 def main():
-    profiles = {"--synthetic-v1": reconstruct, "--v6-20250710-rel71093": reviewed_metadata}
+    profiles = {
+        "--synthetic-v1": reconstruct,
+        "--v6-20250710-rel71093": reviewed_metadata,
+        "--v6-20250710-rel71093-form-order": reviewed_form_order,
+        "--v6-20250710-rel71093-system-review": reviewed_system,
+    }
     profile = profiles.get(sys.argv[1]) if len(sys.argv) == 2 else None
     if profile and sys.stdin and not sys.stdin.isatty():
         try:
