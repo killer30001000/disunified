@@ -2,6 +2,17 @@
 
 **PRIVATE · HomeLab · M2.1 review · 2026-12-12 UTC**
 
+**M2.3b review · 2026-12-13.** See the [session and syntax matrix](SESSION-EVIDENCE.md#compatibility-matrix).
+The owner reported `username`, `password`, `logon` in the empty form.
+No explicit `enctype` was found. The synthetic encoder sorts `logon`
+first. The actual request order and encoding remain unverified.
+In the second window the owner matched System Info after sign-in,
+the `var info_ds = {` and `};` boundaries and the two public identity
+members. Both literal strings match the replay constants exactly.
+The loopback collector uses the synthetic page parsers. The separate
+M2.3a replay accepts isolated declarations only. Agreement with a display
+or a form cannot validate the wire protocol. Keep firmware access disabled.
+
 **M2.2 update · 2026-12-13.** The owner confirmed the login form and successful manual sign-in. System Info contains all seven M1 `info_ds` fields as singleton string arrays. The initial port read has six ten-integer arrays for eight UI rows. Both structures conflict with M2.1. Code 1 matched Enabled in `state` and Auto in `spd_cfg`. The owner matched `spd_act` codes 0, 5 and 6 to Link Down, 100MF and 1000MF in the mapped slots. See the [hardware evidence matrix](HARDWARE-EVIDENCE.md#compatibility-matrix) for the limits of these findings. Statistics remain unverified. Four packet categories in the family guide cannot establish the reference pair layout or the synthetic 16 slots.
 
 **Evidence levels.** “Source” means code or packaging inspected at the versions below. “Reference” describes behaviour reported by tplink-tool. “Target” is the requested hardware. No target firmware, controller database, packet, device page or app screen was observed in M1. Recommendations require confirmation through [the test plan](ROADMAP.md).
@@ -37,7 +48,11 @@ The initial driver allowlist is limited to the first three operations plus stati
 
 The README reports `H_P_SSID` with a 600-second lifetime. The SDK refreshes after 550 seconds. `Switch.login` checks `errType` and can probe a system page if the cookie is absent. The factory checks `logonInfo` or the cookie. On reads the SDK detects login markup containing `logon.cgi` and `errType` even with HTTP 200, then retries once. These are distinct heuristics. Neither the exact TTL nor these indicators are guaranteed for the target.
 
-Require a verified cookie-based success pattern, a matching identity page and a bounded renewal. Do not infer success from status 200, fall back to IP authentication, assume ten minutes or accept arbitrary HTML. Verify whether another management session is displaced before operational use.
+Require a verified authentication contract and a matching identity page.
+Until expiry can be distinguished from denial, stop without retry or
+renewal. Do not infer success from status 200, fall back to IP authentication,
+assume ten minutes or accept arbitrary HTML. Resolve session contention
+before operational use without displacing an administrator to test it.
 
 ### Interpreting ports and statistics
 
@@ -107,7 +122,7 @@ Automatic selection returned US8 with score 0. Clearing `PoECaps` and `IsUplink`
 4. Only the Leaf normally reports vendor firmware, reduced to a numeric wire format. Other models use a catalogue version and can emulate upgrades. Preserve the actual hardware and complete firmware in the collector. Verify an honest, distinguishable presentation of both in UniFi before claiming app coverage. No forced fake version, update action or representation of an emulated upgrade as a real TP-Link change.
 5. The app can expose configuration regardless of driver support. Confirm controller behaviour with read-only overrides and unavailable fields. Never describe a stored UniFi preference as switch state. If the controller requires misleading claims, stop at local monitoring.
 
-## M2.3 interpretation of release 71093
+## M2.3a interpretation of release 71093
 
 The [evidence-derived reconstructed fixtures](../../internal/drivers/tplink-easy-smart/testdata/reconstructed-v6-71093)
 exercise a provisional grammar. No authentic response, device poll or
@@ -116,7 +131,7 @@ for replay. Other spellings and builds require independent review.
 
 | Input | Mapping in the offline result | Evidence boundary |
 |---|---|---|
-| System | Seven ordered singleton strings | Shape observed. Literal grammar, encoding and optional values open. |
+| System | Seven ordered singleton strings | M2.2 established the shape. [M2.3b](SESSION-EVIDENCE.md#second-window) confirms assignment boundaries and both public identity members. Other member syntax, separators, encoding and optionality remain open. |
 | Panel | Six ordered arrays of ten integers, indexes 0–7 become ports 1–8 | Observed shape and row mapping. Remaining slots checked for zero only. |
 | state | 1 enabled, 0 disabled | Only 1 observed. Enabled with no carrier is valid. Disabled with carrier is rejected as ambiguous. |
 | spd_cfg | 1 Auto or fixed 2–6 | Only Auto observed. No inferred negotiated mode. |
